@@ -7,11 +7,7 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
-if 'RENDER' in os.environ:
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///studio_v100_prod.db'
-else:
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///studio_v100_final.db'
-
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///studio_v100_final.db'
 app.config['SECRET_KEY'] = 'studio-x-ultimate-glass'
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 db = SQLAlchemy(app)
