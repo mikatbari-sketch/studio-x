@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'studio-x-secure-key-2026'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///studio_x_v2_final.db'
+app.config['SECRET_KEY'] = 'studio-x-premium-2026'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///studio_x_final_v3.db'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 db = SQLAlchemy(app)
@@ -49,16 +49,13 @@ def auth():
     data = request.json
     u = data.get('username', '').strip()
     p = data.get('phone', '').strip()
-    
     if not u or not p: return jsonify({'ok': False})
-
     user = User.query.filter_by(phone=p).first()
     if not user:
         is_adm = True if u.lower() == 'admin' else False
         user = User(username=u, phone=p, is_admin=is_adm)
         db.session.add(user)
         db.session.commit()
-    
     session.permanent = True
     session['user_phone'] = user.phone
     session['user_name'] = user.username
@@ -151,6 +148,7 @@ UI = '''
         .bg-animate { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; background: #0b0e14; }
         .circle { position: absolute; border-radius: 50%; background: rgba(59, 130, 246, 0.05); animation: move 20s infinite linear; }
         @keyframes move { from { transform: translateY(100vh) scale(0.5); opacity: 0; } to { transform: translateY(-10vh) scale(1.5); opacity: 0.3; } }
+        .glass-box { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
     </style>
 </head>
 <body>
@@ -158,12 +156,14 @@ UI = '''
     <div class="bg-animate" id="bg-anim"></div>
 
     {% if not logged_in %}
-    <div id="login-screen" class="fixed inset-0 bg-[#0b0e14] z-[5000] flex flex-col items-center justify-center p-8">
-        <h1 class="text-4xl font-black mb-10 text-blue-500 italic">STUDIO X</h1>
-        <div class="w-full max-w-xs space-y-4">
-            <input id="u-name" class="w-full p-4 bg-slate-900 rounded-xl border border-slate-700 outline-none text-white" placeholder="Enter Full Name">
-            <input id="u-phone" class="w-full p-4 bg-slate-900 rounded-xl border border-slate-700 outline-none text-white" placeholder="Phone Number">
-            <button onclick="login()" class="w-full bg-blue-600 p-4 rounded-xl font-bold shadow-lg">GET STARTED</button>
+    <div id="login-screen" class="fixed inset-0 z-[5000] flex flex-col items-center justify-center p-8">
+        <div class="glass-box p-10 rounded-[30px] w-full max-w-sm text-center shadow-2xl">
+            <h1 class="text-4xl font-black mb-10 text-blue-500 italic tracking-tighter">STUDIO X</h1>
+            <div class="space-y-4">
+                <input id="u-name" class="w-full p-4 bg-white/5 rounded-2xl border border-white/10 outline-none text-white text-center" placeholder="Enter Full Name">
+                <input id="u-phone" class="w-full p-4 bg-white/5 rounded-2xl border border-white/10 outline-none text-white text-center" placeholder="Phone Number">
+                <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-500 p-4 rounded-2xl font-bold shadow-lg shadow-blue-900/20 transition-all mt-4">GET STARTED</button>
+            </div>
         </div>
     </div>
     {% else %}
@@ -172,7 +172,7 @@ UI = '''
     <div id="chat-screen" class="screen"><div class="flex items-center gap-3 mb-4 bg-slate-800 p-3 rounded-xl"><button onclick="backToSupport()"><i class="fas fa-arrow-left"></i></button><span id="chat-with-name" class="font-bold text-sm">Support Chat</span></div><div id="chat-data" class="flex flex-col gap-3 mb-28"></div><div class="fixed bottom-[75px] left-0 w-full p-2 bg-[#0b0e14]"><div class="flex gap-2 bg-slate-900 p-1 rounded-2xl border border-slate-800"><input id="c-msg" class="flex-1 bg-transparent p-3 text-sm outline-none" placeholder="Write a message..."><button onclick="sendChat()" class="bg-blue-600 w-12 h-12 rounded-xl"><i class="fas fa-paper-plane"></i></button></div></div></div>
     <div id="quiz-screen" class="screen"><div id="quiz-intro" class="card text-center py-12 px-6"><h2 class="text-3xl font-black mb-6 text-blue-400">QUIZ BATTLE</h2><button onclick="startQuiz()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 py-4 rounded-2xl font-black text-lg">DIVE INTO THE BATTLE</button></div><div id="quiz-active" class="hidden"><div class="flex justify-between items-center mb-6"><div class="bg-slate-800 px-4 py-2 rounded-xl border border-slate-700 font-bold text-orange-400"><span id="q-timer">05:00</span></div><div class="font-bold text-blue-400" id="q-count"></div></div><div class="card min-h-[180px] flex items-center justify-center text-center px-4"><h3 id="q-text" class="text-xl font-bold"></h3></div><div id="q-options" class="grid gap-3 mt-4"></div></div><div id="quiz-finished" class="hidden text-center"><div class="card"><h2 class="text-2xl font-black text-blue-400 mb-2">BATTLE RESULT</h2><p class="text-5xl font-black my-6" id="final-score">0</p><button onclick="showTab('board')" class="w-full bg-blue-600 p-4 rounded-xl font-bold">GO TO LEADERBOARD</button></div></div></div>
     <div id="board-screen" class="screen"><h2 class="font-bold mb-4">Top Players</h2><div id="board-data"></div></div>
-    <div id="settings-screen" class="screen"><h2 class="font-bold mb-4">Profile Settings</h2><div class="card text-center"><div class="w-20 h-20 bg-slate-700 rounded-full mx-auto mb-4 overflow-hidden border-2 border-blue-500"><img id="p-avatar" src="" class="w-full h-full object-cover"></div><p id="p-name" class="font-bold mb-1"></p><p id="p-bio-text" class="text-xs text-slate-400 mb-4"></p><input type="file" id="up-avatar" class="hidden" onchange="updateProfile()"><button onclick="document.getElementById('up-avatar').click()" class="bg-slate-800 text-xs px-4 py-2 rounded-lg mb-4">Change Avatar</button><textarea id="up-bio" class="w-full bg-slate-900 p-3 rounded-xl text-xs outline-none border border-slate-800" placeholder="Write bio..."></textarea><button onclick="updateProfile()" class="bg-blue-600 w-full mt-2 py-2 rounded-xl text-xs font-bold">SAVE CHANGES</button><a href="/api/logout" class="block w-full mt-4 text-red-500 text-xs font-bold">LOGOUT</a></div></div>
+    <div id="settings-screen" class="screen"><h2 class="font-bold mb-4">Profile Settings</h2><div class="card text-center"><div class="w-20 h-20 bg-slate-700 rounded-full mx-auto mb-4 overflow-hidden border-2 border-blue-500"><img id="p-avatar" src="" class="w-full h-full object-cover"></div><p id="p-name" class="font-bold mb-1"></p><p id="p-bio-text" class="text-xs text-slate-400 mb-4"></p><input type="file" id="up-avatar" class="hidden" onchange="updateProfile()"><button onclick="document.getElementById('up-avatar').click()" class="bg-slate-800 text-xs px-4 py-2 rounded-lg mb-4">Change Avatar</button><textarea id="up-bio" class="w-full bg-slate-900 p-3 rounded-xl text-xs outline-none border border-slate-800" placeholder="Write bio..."></textarea><button onclick="updateProfile()" class="bg-blue-600 w-full mt-2 py-2 rounded-xl text-xs font-bold">SAVE CHANGES</button><a href="/api/logout" class="block w-full mt-6 text-red-500 text-xs font-bold uppercase tracking-widest">Logout Account</a></div></div>
     
     <nav id="navbar" class="nav-bar"><div class="nav-item active" onclick="showTab('feed', this)"><i class="fas fa-home"></i><br>Feed</div><div class="nav-item" onclick="handleSupportTab(this)"><i class="fas fa-comments"></i><br>Support</div><div class="nav-item" onclick="showTab('quiz', this)"><i class="fas fa-bolt"></i><br>Quiz</div><div class="nav-item" onclick="showTab('board', this)"><i class="fas fa-trophy"></i><br>Rank</div><div class="nav-item" onclick="showTab('settings', this)"><i class="fas fa-cog"></i><br>Settings</div></nav>
     {% endif %}
@@ -228,9 +228,3 @@ UI = '''
     </script>
 </body>
 </html>
-'''
-
-if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
